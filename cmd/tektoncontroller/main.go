@@ -11,6 +11,7 @@ import (
 	"github.com/jenkins-x/lighthouse/pkg/logrusutil"
 	"github.com/sirupsen/logrus"
 	pipelinev1 "github.com/tektoncd/pipeline/pkg/apis/pipeline/v1"
+	tektonversioned "github.com/tektoncd/pipeline/pkg/client/clientset/versioned"
 	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/cache"
@@ -92,9 +93,10 @@ func main() {
 		logrus.WithError(err).Fatal("Unable to start manager")
 	}
 
-	tektonclient, _, _, _, err := clients.GetAPIClients()
+	// Built from cfg so the TaskRun GETs in ConvertPipelineRun share the raised QPS.
+	tektonclient, err := tektonversioned.NewForConfig(cfg)
 	if err != nil {
-		logrus.WithError(err).Fatal(err, "failed to get api clients")
+		logrus.WithError(err).Fatal("Failed to create Tekton client")
 	}
 
 	lhJobReconciler := tektonengine.NewLighthouseJobReconciler(mgr.GetClient(), mgr.GetAPIReader(), mgr.GetScheme(), tektonclient, o.dashboardURL, o.dashboardTemplate, o.namespace, o.skipTerminatedReconciles, o.maxConcurrentReconciles)
